@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from automate_connector.reynolds.validation import VIN_PATTERN
+
 
 class VehicleRecord(BaseModel):
     """Vehicle record returned by GET /vehicles/{vin}."""

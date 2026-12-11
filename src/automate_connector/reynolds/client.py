@@ -15,12 +15,14 @@ from tenacity import (
 
 from automate_connector.reynolds.errors import (
     InvalidResponseError,
+    InvalidVinError,
     ReynoldsError,
     ReynoldsServerError,
     ReynoldsTransportError,
     VehicleNotFoundError,
 )
 from automate_connector.reynolds.models import VehicleRecord
+from automate_connector.reynolds.validation import is_valid_vin
 
 
 class _RetryableServerError(Exception):
@@ -68,7 +70,16 @@ class ReynoldsClient:
         self.close()
 
     def get_vehicle(self, vin: str) -> VehicleRecord:
-        """Look up a vehicle by VIN and return a validated VehicleRecord."""
+        """Look up a vehicle by VIN and return a validated VehicleRecord.
+
+        Raises InvalidVinError without sending any request when the VIN is
+        not exactly 17 characters of A-Z and 0-9.
+        """
+        if not is_valid_vin(vin):
+            # Do not echo the raw input: it may be arbitrary or sensitive.
+            raise InvalidVinError(
+                "VIN rejected locally: must be exactly 17 characters of A-Z and 0-9"
+            )
         retrying = Retrying(
             stop=stop_after_attempt(self._max_attempts),
             wait=self._wait,

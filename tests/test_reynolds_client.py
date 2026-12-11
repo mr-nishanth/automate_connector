@@ -6,6 +6,7 @@ from tenacity import wait_none
 
 from automate_connector.reynolds import (
     InvalidResponseError,
+    InvalidVinError,
     ReynoldsClient,
     ReynoldsError,
     ReynoldsServerError,
@@ -43,17 +44,51 @@ def test_success_parses_into_vehicle_record():
     assert seen[0].url.path == f"/vehicles/{VIN}"
 
 
-def test_lowercase_vin_is_passed_through_for_server_normalisation():
-    seen = []
+def test_lowercase_vin_is_rejected_locally_without_request():
+    calls = []
 
     def handler(request):
-        seen.append(request.url.path)
+        calls.append(request)
         return httpx.Response(200, json=OK_BODY)
 
     with make_client(handler) as client:
-        client.get_vehicle(VIN.lower())
+        with pytest.raises(InvalidVinError):
+            client.get_vehicle(VIN.lower())
+    assert calls == []
 
-    assert seen == [f"/vehicles/{VIN.lower()}"]
+
+@pytest.mark.parametrize(
+    "bad_vin",
+    [
+        "1HGCM82633A00435",  # 16 chars, too short
+        "1HGCM82633A0043521",  # 18 chars, too long
+        "",  # empty
+        "1HGCM82633A00435-",  # hyphen
+        "1HGCM82633A00435*",  # asterisk
+        "1HGCM82633A00435_",  # underscore
+        " 1HGCM82633A004352",  # leading whitespace
+        "1HGCM82633A004352 ",  # trailing whitespace
+        "1HGCM82633A004352\n",  # trailing newline
+        "1HGCM82633A00435\u00e9",  # non-ASCII
+        "1HGCM82633A0043\u0660\u0661",  # non-ASCII digits, 17 chars
+    ],
+)
+def test_invalid_vin_raises_invalid_vin_error_without_request(bad_vin):
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(200, json=OK_BODY)
+
+    with make_client(handler) as client:
+        with pytest.raises(InvalidVinError) as excinfo:
+            client.get_vehicle(bad_vin)
+    assert isinstance(excinfo.value, ReynoldsError)
+    assert calls == []
+
+
+def test_invalid_vin_error_is_reynolds_error_subclass():
+    assert issubclass(InvalidVinError, ReynoldsError)
 
 
 def test_404_raises_vehicle_not_found_without_retry():
@@ -78,7 +113,7 @@ def test_422_raises_reynolds_error_without_retry():
 
     with make_client(handler) as client:
         with pytest.raises(ReynoldsError) as excinfo:
-            client.get_vehicle("BAD")
+            client.get_vehicle(VIN)
     assert not isinstance(excinfo.value, VehicleNotFoundError)
     assert len(calls) == 1
 
