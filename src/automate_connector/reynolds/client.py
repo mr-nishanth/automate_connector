@@ -58,6 +58,11 @@ class ReynoldsClient:
             timeout=timeout,
         )
 
+    @property
+    def max_attempts(self) -> int:
+        """Configured number of attempts per VIN lookup (read-only)."""
+        return self._max_attempts
+
     def close(self) -> None:
         self._client.close()
 
