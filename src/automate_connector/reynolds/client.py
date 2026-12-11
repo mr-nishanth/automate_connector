@@ -49,6 +49,7 @@ class ReynoldsClient:
         if max_attempts < 1:
             raise ValueError("max_attempts must be >= 1")
         self._max_attempts = max_attempts
+        self._timeout = timeout
         self._wait = wait_seconds if wait_seconds is not None else wait_exponential(
             multiplier=0.5, min=0.5, max=8
         )
@@ -57,6 +58,11 @@ class ReynoldsClient:
             transport=transport,
             timeout=timeout,
         )
+
+    @property
+    def timeout(self) -> float:
+        """Configured request timeout in seconds."""
+        return self._timeout
 
     def close(self) -> None:
         self._client.close()
