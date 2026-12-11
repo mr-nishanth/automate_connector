@@ -52,11 +52,17 @@ class ReynoldsClient:
         self._wait = wait_seconds if wait_seconds is not None else wait_exponential(
             multiplier=0.5, min=0.5, max=8
         )
+        self._base_url = base_url.rstrip("/")
         self._client = httpx.Client(
-            base_url=base_url.rstrip("/"),
+            base_url=self._base_url,
             transport=transport,
             timeout=timeout,
         )
+
+    @property
+    def base_url(self) -> str:
+        """The configured server URL, without a trailing slash (read-only)."""
+        return self._base_url
 
     def close(self) -> None:
         self._client.close()
