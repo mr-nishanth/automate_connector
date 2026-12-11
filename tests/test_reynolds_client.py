@@ -177,3 +177,28 @@ def test_no_transport_uses_real_client_only_when_constructed_without_mock():
 def test_invalid_max_attempts_rejected():
     with pytest.raises(ValueError):
         ReynoldsClient(BASE, max_attempts=0)
+
+
+def test_max_attempts_defaults_to_3():
+    client = ReynoldsClient(BASE, wait_seconds=wait_none())
+    try:
+        assert client.max_attempts == 3
+    finally:
+        client.close()
+
+
+def test_max_attempts_returns_configured_value():
+    client = ReynoldsClient(BASE, max_attempts=5, wait_seconds=wait_none())
+    try:
+        assert client.max_attempts == 5
+    finally:
+        client.close()
+
+
+def test_max_attempts_is_read_only():
+    client = ReynoldsClient(BASE, wait_seconds=wait_none())
+    try:
+        with pytest.raises(AttributeError):
+            client.max_attempts = 10
+    finally:
+        client.close()
