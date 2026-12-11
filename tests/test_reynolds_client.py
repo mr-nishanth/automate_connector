@@ -177,3 +177,19 @@ def test_no_transport_uses_real_client_only_when_constructed_without_mock():
 def test_invalid_max_attempts_rejected():
     with pytest.raises(ValueError):
         ReynoldsClient(BASE, max_attempts=0)
+
+
+def test_base_url_returns_configured_url_without_trailing_slash():
+    with ReynoldsClient(BASE, wait_seconds=wait_none()) as client:
+        assert client.base_url == BASE
+
+
+def test_base_url_strips_trailing_slashes():
+    with ReynoldsClient(BASE + "//", wait_seconds=wait_none()) as client:
+        assert client.base_url == BASE
+
+
+def test_base_url_is_read_only():
+    with ReynoldsClient(BASE, wait_seconds=wait_none()) as client:
+        with pytest.raises(AttributeError):
+            client.base_url = "http://other.test"
