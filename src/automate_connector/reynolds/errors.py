@@ -17,5 +17,9 @@ class ReynoldsTransportError(ReynoldsError):
     """Timeouts or transport failures persisted after all retry attempts."""
 
 
+class InvalidVinError(ReynoldsError):
+    """The VIN was rejected locally before any request was sent."""
+
+
 class InvalidResponseError(ReynoldsError):
     """A response could not be parsed into the expected contract shape."""
